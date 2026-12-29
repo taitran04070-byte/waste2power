@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mô hình 3D – WASTE2POWER (TEG & Xử lý CO₂)</title>
+  <style>
+    :root {
+      --bg1: #3a4049;
+      --bg2: #101318;
+      --ui: rgba(24, 28, 34, .86);
+      --tx: #eef2f6;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:light) {
+      :root:not([data-theme="dark"]) {
+        --bg1: #e9edf2;
+        --bg2: #aab4c1;
+        --ui: rgba(255, 255, 255, .88);
+        --tx: #1d2733
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg1: #e9edf2;
+      --bg2: #aab4c1;
+      --ui: rgba(255, 255, 255, .88);
+      --tx: #1d2733
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 40%, var(--bg1), var(--bg2));
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--tx);
+      overflow: hidden
+    }
+
+    #v {
+      position: absolute;
+      inset: 0
+    }
+
+    #v canvas {
+      display: block;
+      width: 100%;
+      height: 100%
+    }
+
+    #lb {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden
+    }
+
+    .l {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 4px 9px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 11.5px;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+      margin-top: -12px
+    }
+
+    .l b {
+      display: block;
+      font-size: 12.5px
+    }
+
+    .l::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -12px;
+      width: 2px;
+      height: 12px;
+      background: inherit;
+      transform: translateX(-50%)
+    }
+
+    .l::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -16px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: inherit;
+      transform: translateX(-50%)
+    }
+
+    #ui {
+      position: absolute;
+      left: 12px;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      max-width: 255px;
+      background: var(--ui);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .25)
+    }
+
+    #ui h1 {
+      font-size: 13.5px;
+      margin: 0 0 6px
+    }
+
+    #ui label {
+      display: block;
+      margin: 3px 0;
+      cursor: pointer
+    }
+
+    #ui .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin: 4px 0 6px
+    }
+
+    #ui button {
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: #2f7de1;
+      color: #fff;
+      font-size: 11.5px;
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    #ui button.pb {
+      background: #e8601c
+    }
+
+    #ui button.pg {
+      background: #1f8f63
+    }
+
+    #ui button.pe {
+      background: #c62828;
+      width: 100%
+    }
+
+    #ui small {
+      display: block;
+      opacity: .72;
+      margin-top: 6px;
+      line-height: 1.3
+    }
+
+    #hud {
+      position: absolute;
+      right: 12px;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      width: 236px;
+      background: var(--ui);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .25)
+    }
+
+    #hud h2 {
+      font-size: 13px;
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    #fsm {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #fff;
+      background: #1f8f63
+    }
+
+    #hud .r {
+      display: flex;
+      justify-content: space-between;
+      margin: 2.5px 0
+    }
+
+    #hud b {
+      font-variant-numeric: tabular-nums
+    }
+
+    .bar {
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(128, 128, 128, .3);
+      margin: 2px 0 6px;
+      overflow: hidden
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0;
+      transition: width .15s
+    }
+
+    #hud .tag {
+      margin-top: 5px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(47, 125, 225, .16);
+      border: 1px solid rgba(47, 125, 225, .35);
+      font-size: 10.5px;
+      line-height: 1.3
+    }
+
+    #hud small {
+      opacity: .7;
+      display: block;
+      margin-top: 5px;
+      line-height: 1.3;
+      font-size: 10.5px
+    }
+
+    @media (max-width:720px) {
+
+      #ui,
+      #hud {
+        transform: scale(.88);
+        transform-origin: top left
+      }
+
+      #hud {
+        transform-origin: top right
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="v"></div>
+  <div id="lb"></div>
+  <div id="ui">
+    <h1>WASTE2POWER – Mô hình 3D</h1>
+    <div class="btns">
+      <button id="bb" class="pb">⏸ Tắt nguồn nhiệt</button>
+      <button id="bg" class="pg">💨 Đóng nhánh CO₂</button>
+      <button id="bdoor" style="background:#64748b">🚪 Mở cửa lò</button>
+      <button id="bfuel" style="background:#b45309">🗑️ Nạp rác</button>
+      <button id="bclean" style="background:#0f766e">🧹 Dọn tro & lọc</button>
+      <button id="be" class="pe">🛑 Dừng khẩn cấp (T08)</button>
+    </div>
+    <label>Cường độ nhiệt <input type="range" id="ri" min="30" max="100" value="100"
+        style="width:96px;vertical-align:middle"></label>
+    <label><input type="checkbox" id="cl" checked> Hiện nhãn cấu tạo</label>
+    <label><input type="checkbox" id="cp" checked> Bảng tải DC bên phải</label>
+    <label><input type="checkbox" id="cfan"> Quạt hút (nguồn ngoài – hướng PT)</label>
+    <label><input type="checkbox" id="cr"> Tự xoay</label>
+    <div class="btns">
+      <button data-v="0,2.6,16" data-t="-0.2,2.2,0">Trước</button>
+      <button data-v="9,6.5,12" data-t="-0.2,2.2,0">Chéo</button>
+      <button data-v="2.5,11.5,8.5" data-t="-0.2,2.2,0">Trên</button>
+      <button data-v="-9,4,10" data-t="-0.2,2.2,0">Trái</button>
+      <button data-v="-1.0,2.5,4.2" data-t="-1.0,2.15,0">Cụm TEG</button>
+    </div>
+    <small>Kéo để xoay · cuộn/chụm để phóng to<br>Nhánh nhiệt–điện & nhánh CO₂ bật/tắt độc lập.</small>
+  </div>
+
+  <div id="hud">
+    <h2><span>Thông số vận hành</span><span id="fsm">STATE_HEATING</span></h2>
+    <div class="r"><span>T nóng (cảm biến 1)</span><b id="hTn">25 °C</b></div>
+    <div class="r"><span>T lạnh (cảm biến 2)</span><b id="hTl">25 °C</b></div>
+    <div class="r"><span>Chênh lệch ΔT</span><b id="hdT">0 °C</b></div>
+    <div class="r"><span>U hở mạch (U_oc)</span><b id="hU">0.00 V</b></div>
+    <div class="r"><span>U tải (≈ U_oc / 2)</span><b id="hUl">0.00 V</b></div>
+    <div class="r"><span>P_max (1 mô-đun TEG)</span><b id="hP">0.00 W</b></div>
+    <div class="r"><span>Điện năng tích lũy</span><b id="hE">0 mWh</b></div>
+    <div class="r"><span>Khối lưu trữ DC</span><b id="hB">0%</b></div>
+    <div class="bar"><i id="bB" style="background:#1f9d6b"></i></div>
+    <div class="r"><span>Độ đục CaCO₃↓</span><b id="hC">0%</b></div>
+    <div class="bar"><i id="bC" style="background:#2f7de1"></i></div>
+    <div class="r"><span>Nhiên liệu (rác)</span><b id="hF">100%</b></div>
+    <div class="bar"><i id="bF" style="background:#d97706"></i></div>
+    <div class="r"><span>Khay tro (mô phỏng)</span><b id="hA">0%</b></div>
+    <div class="bar"><i id="bA" style="background:#9a9a9a"></i></div>
+    <div class="r"><span>Độ bám bụi màng lọc</span><b id="hD">0%</b></div>
+    <div class="bar"><i id="bD" style="background:#64748b"></i></div>
+    <div class="tag">Nguồn dữ liệu: <b>Mô phỏng / Tính toán</b> nội suy từ Bảng 1 (SP1848-27145, tốc độ ×60).</div>
+    <small>Không phải số đo thực nghiệm. Thực nghiệm dùng nguồn nhiệt điện trở kiểm soát; nhánh CO₂ thử riêng bằng nguồn
+      khí chuẩn.</small>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    const wrap = document.getElementById('v'), lbEl = document.getElementById('lb');
+    const rd = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    rd.setPixelRatio(Math.min(devicePixelRatio, 2));
+    rd.outputEncoding = THREE.sRGBEncoding;
+    rd.toneMapping = THREE.ACESFilmicToneMapping;
+    rd.toneMappingExposure = 1.05;
+    rd.shadowMap.enabled = true;
+    rd.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(rd.domElement);
+
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+    cam.position.set(7.5, 5.2, 14.2);
+    const ctl = new THREE.OrbitControls(cam, rd.domElement);
+    ctl.target.set(-0.2, 2.2, 0);
+    ctl.enableDamping = true;
+    ctl.maxPolarAngle = Math.PI * 0.52;
+
+    // Môi trường phản chiếu
+    const es = new THREE.Scene();
+    es.add(new THREE.Mesh(new THREE.SphereGeometry(30, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: 0x7d8ca0 })));
+    [[0, 16, 0, 20, 20, 4], [-14, 6, 6, 6, 12, 3], [14, 5, -6, 6, 12, 2.5], [0, 5, 16, 18, 6, 2]].forEach(a => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(a[3], a[4]), new THREE.MeshBasicMaterial({ color: new THREE.Color(a[5], a[5], a[5]), side: THREE.DoubleSide }));
+      m.position.set(a[0], a[1], a[2]);
+      m.lookAt(0, 2, 0);
+      es.add(m);
+    });
+    scene.environment = new THREE.PMREMGenerator(rd).fromScene(es, 0.03).texture;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x667080, 0.28));
+
+    const dl = new THREE.DirectionalLight(0xffffff, 1.15);
+    dl.position.set(6, 12, 9);
+    dl.castShadow = true;
+    dl.shadow.mapSize.set(2048, 2048);
+    Object.assign(dl.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 40 });
+    dl.shadow.bias = -0.0004;
+    scene.add(dl);
+
+    const fl = new THREE.PointLight(0xff8a30, 2, 8);
+    fl.position.set(-4, 1.8, 0.8);
+    scene.add(fl);
+
+    const gr = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    gr.rotation.x = -Math.PI / 2;
+    gr.position.y = -0.01;
+    gr.receiveShadow = true;
+    scene.add(gr);
+
+    const G = new THREE.Group();
+    scene.add(G);
+
+    // Tạo texture canvas
+    function cv(w, h, fn) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      fn(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = 4;
+      return t;
+    }
+    const bump = cv(256, 256, (g, w, h) => {
+      g.fillStyle = '#888'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6500; i++) {
+        const v = 100 + (Math.random() * 80) | 0;
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+    });
+    const tile = cv(256, 256, (g, w, h) => {
+      g.fillStyle = '#8f949a'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#5d6268'; g.lineWidth = 4;
+      for (let i = 0; i <= 4; i++) {
+        g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h);
+        g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke();
+      }
+    });
+    tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
+    tile.repeat.set(5, 2);
+
+    const bark = cv(128, 128, (g, w, h) => {
+      g.fillStyle = '#6b4423'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = `rgba(${20 + (Math.random() * 60) | 0},${10 + (Math.random() * 30) | 0},5,.5)`;
+        g.fillRect(Math.random() * w, 0, 1 + Math.random() * 3, h);
+      }
+    });
+    const meshTex = cv(128, 128, (g, w, h) => {
+      g.fillStyle = '#2b2d30'; g.fillRect(0, 0, w, h);
+      const cs = ['#cfd2d6', '#e9e9e9', '#cfd2d6', '#f2f2f2', '#e6b93a'];
+      for (let x = 0; x < w; x++) { g.fillStyle = cs[(x * 5 / w) | 0]; g.fillRect(x, 0, 1, h); }
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.5;
+      for (let i = 0; i < w; i += 5) {
+        g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke();
+      }
+    });
+    const ashTex = cv(128, 128, (g, w, h) => {
+      g.fillStyle = '#6f7378'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1800; i++) {
+        const v = 70 + (Math.random() * 90) | 0;
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 2, 2 + Math.random() * 2);
+      }
+    });
+    const lcd = cv(160, 80, (g, w, h) => {
+      g.fillStyle = '#0b1410'; g.fillRect(0, 0, w, h);
+    });
+
+    const mt = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, metalness: 0.65, roughness: 0.42, bumpMap: bump, bumpScale: 0.45 }, o));
+    const glassM = (c, op) => new THREE.MeshPhysicalMaterial({ color: c, metalness: 0, roughness: 0.05, transparent: true, opacity: op, clearcoat: 1, depthWrite: false });
+
+    function add(g, m, x, y, z, sh = true) {
+      const o = new THREE.Mesh(g, m);
+      o.position.set(x, y, z);
+      o.castShadow = o.receiveShadow = sh;
+      G.add(o);
+      return o;
+    }
+    const B = (w, h, d, x, y, z, m) => add(new THREE.BoxGeometry(w, h, d), m.isMaterial || Array.isArray(m) ? m : mt(m), x, y, z);
+    const MET = 0x3a4452, MET2 = 0x2e3640;
+    const mMet = mt(MET, { metalness: 0.7, roughness: 0.38, bumpMap: null });
+    const mMet2 = mt(MET2, { metalness: 0.7, roughness: 0.4, bumpMap: null });
+
+    function rail(a, b, r, m) {
+      const A = new THREE.Vector3(...a), C = new THREE.Vector3(...b), L = A.distanceTo(C);
+      const mid = A.clone().add(C).multiplyScalar(0.5);
+      const o = add(new THREE.CylinderGeometry(r, r, L, 16), m, mid.x, mid.y, mid.z);
+      o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.sub(A).normalize());
+      return o;
+    }
+    function tube(pts, r, m) {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+      return add(new THREE.TubeGeometry(curve, 48, r, 12, false), m, 0, 0, 0);
+    }
+
+    // ===== 1. KHUNG ỐNG & VỎ NHÀ MÁY THU NHỎ (ĐỂ HỞ KHOANG TẢN NHIỆT ĐỐI LƯU) =====
+    const X0 = -5.3, X1 = 4.7, Z0 = -1.9, Z1 = 1.9, YT = 3.4, YB = 0.95, R = 0.1;
+    [YT, YB].forEach(y => {
+      [Z0, Z1].forEach(z => rail([X0, y, z], [X1, y, z], R, mMet));
+      [X0, X1].forEach(x => rail([x, y, Z0], [x, y, Z1], R, mMet));
+    });
+    [[X0, Z0], [X0, Z1], [X1, Z0], [X1, Z1]].forEach(p => {
+      rail([p[0], 0.3, p[1]], [p[0], YT, p[1]], R, mMet);
+      [YT, YB].forEach(y => add(new THREE.SphereGeometry(R * 1.25, 14, 12), mMet, p[0], y, p[1]));
+      B(0.38, 0.1, 0.38, p[0], 0.22, p[1], mMet2);
+      rail([p[0], 0.3, p[1]], [p[0], 0.18, p[1]], R, mMet2);
+    });
+    rail([X0, 0.4, Z1], [X1, 0.4, Z1], 0.07, mMet2);
+    rail([X0, 0.4, Z0], [X1, 0.4, Z0], 0.07, mMet2);
+    // Tấm nóc đỡ tầng trên (khoang tản nhiệt vẫn thoáng ở mặt trước/sau)
+    B(10.4, 0.14, 4, -0.3, YT + 0.1, 0, mMet);
+    B(10, 0.07, 3.8, -0.3, YB + 0.02, 0, mt(0x70767e, { map: tile, bumpMap: null }));
+    B(7.4, 2.35, 0.05, 0.95, 2.2, Z0 + 0.02, mt(0x2b3139, { metalness: 0.3, roughness: 0.7, bumpMap: null }));
+
+    // ===== 2. BUỒNG ĐỐT / NGUỒN NHIỆT KIỂM SOÁT =====
+    const cw = mt(0x4a5461, { metalness: 0.7, roughness: 0.4, bumpMap: null });
+    B(2.7, 2.4, 0.08, -3.95, 2.2, Z0 + 0.05, mt(0x4a5461, { metalness: 0.5, roughness: 0.5, bumpMap: null }));
+    B(2.7, 0.08, 3.8, -3.95, YT - 0.02, 0, cw);
+    B(2.7, 0.1, 3.8, -3.95, 1.0, 0, mt(0x55575b));
+    B(0.08, 2.4, 3.8, X0 + 0.04, 2.2, 0, cw);
+    B(0.1, 2.4, 3.8, -2.62, 2.2, 0, mt(0x6b6f75));
+    B(2.7, 0.2, 0.12, -3.95, 3.3, Z1, cw);
+    B(2.7, 0.2, 0.12, -3.95, 1.1, Z1, cw);
+    B(0.22, 2.4, 0.12, -5.2, 2.2, Z1, cw);
+    B(0.22, 2.4, 0.12, -2.7, 2.2, Z1, cw);
+    [1.5, 3.0].forEach(y => B(0.14, 0.34, 0.2, -5.3, y, Z1, mMet2));
+
+    // Cửa buồng đốt có bản lề mở/đóng thật
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(-5.1, 2.2, Z1 + 0.04);
+    G.add(doorGroup);
+    const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.98, 0.04), glassM(0xcfe6ff, 0.18));
+    doorGlass.position.set(1.15, 0, 0);
+    doorGroup.add(doorGlass);
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.1, 0.07), cw);
+    doorFrame.position.set(1.15, 0.99, 0);
+    doorGroup.add(doorFrame);
+    const doorFrameB = doorFrame.clone(); doorFrameB.position.y = -0.99; doorGroup.add(doorFrameB);
+    const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.7, 12), mt(0x2f3236));
+    doorHandle.position.set(2.32, 0, 0.08);
+    doorGroup.add(doorHandle);
+
+    // Nhiên liệu mô phỏng (rác/gỗ) & than hồng
+    const logM = [
+      mt(0xffffff, { map: bark, metalness: 0, roughness: 0.9, bumpMap: null }),
+      mt(0xd8aa6a, { metalness: 0, roughness: 0.8, bumpMap: null }),
+      mt(0xd8aa6a, { metalness: 0, roughness: 0.8, bumpMap: null })
+    ];
+    const fuelItems = [];
+    [[-4.55, 1.22, 0.5, 0.25], [-3.75, 1.22, 0.2, -0.2], [-4.2, 1.2, 0.05, 0.1], [-3.4, 1.22, 0.6, -0.35], [-4.4, 1.55, 0.3, -0.1], [-3.8, 1.58, 0.45, 0.3]].forEach(l => {
+      const o = add(new THREE.CylinderGeometry(0.2, 0.22, 1.25, 14), logM, l[0], l[1], l[2]);
+      o.rotation.set(0, l[3], Math.PI / 2);
+      o.userData = { y0: l[1] };
+      fuelItems.push(o);
+    });
+    // Thêm vài khối rác nén mô phỏng
+    const trashM = [mt(0x9ca3af, { roughness: 0.9 }), mt(0x78716c, { roughness: 0.9 }), mt(0x64748b, { roughness: 0.85 })];
+    [[-4.1, 1.38, -0.3], [-3.55, 1.42, -0.25], [-4.45, 1.4, -0.1]].forEach((p, idx) => {
+      const b = add(new THREE.BoxGeometry(0.45, 0.28, 0.35), trashM[idx % 3], p[0], p[1], p[2]);
+      b.rotation.set(0.2 * idx, 0.4 * idx, 0.1);
+      b.userData = { y0: p[1] };
+      fuelItems.push(b);
+    });
+    const coal = add(new THREE.SphereGeometry(0.5, 16, 10), new THREE.MeshBasicMaterial({ color: 0xff5a10 }), -4, 1.08, 0.3);
+    coal.scale.set(1.6, 0.25, 1);
+    coal.castShadow = false;
+
+    const ft = cv(64, 64, g => {
+      const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, 'rgba(255,255,255,1)');
+      r.addColorStop(0.35, 'rgba(255,255,255,.55)');
+      r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    });
+    const fire = [];
+    for (let i = 0; i < 34; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+      s.userData = { l: Math.random(), sp: 0.008 + Math.random() * 0.01, x: -4.1 + (Math.random() - 0.5) * 1.2, z: 0.3 + (Math.random() - 0.5) * 0.9, ph: Math.random() * 6 };
+      G.add(s); fire.push(s);
+    }
+    const c1 = new THREE.Color(0xffe080), c2 = new THREE.Color(0xff3300);
+
+    // Khay hứng tro & hạt tro rơi
+    B(2.3, 0.14, 2.0, -3.95, 0.62, 0.1, mt(0x5a636e, { bumpMap: null }));
+    const ashM = add(new THREE.SphereGeometry(0.75, 18, 10), mt(0xffffff, { map: ashTex, metalness: 0, roughness: 1, bumpMap: null }), -3.95, 0.69, 0.1);
+    ashM.scale.set(1, 0.01, 1);
+    const ashDrops = [];
+    for (let i = 0; i < 16; i++) {
+      const d = add(new THREE.BoxGeometry(0.04, 0.04, 0.04), mt(0x7c7f85, { roughness: 1, bumpMap: null }), -3.95 + (Math.random() - 0.5) * 1.4, 0.72 + Math.random() * 0.35, 0.1 + (Math.random() - 0.5) * 1.0, false);
+      d.userData = { sp: 0.008 + Math.random() * 0.01 };
+      ashDrops.push(d);
+    }
+
+    // ===== 3. KHỐI TRUYỀN NHIỆT ĐỒNG → 1 LỚP TEG PHẲNG → TẤM LẠNH → TẢN NHIỆT =====
+    B(0.26, 2.2, 1.9, -2.44, 2.15, 0, mt(0x5a5e63));
+    const cuBlock = B(1.15, 1.85, 1.7, -1.735, 2.15, 0, mt(0xd4733a, { metalness: 0.85, roughness: 0.28, emissive: 0xff3000, emissiveIntensity: 0 }));
+
+    const pasteM = mt(0xcfd4da, { metalness: 0.15, roughness: 0.6, bumpMap: null });
+    B(0.03, 1.54, 1.54, -1.145, 2.15, 0, pasteM);
+
+    const cerM = mt(0xf2f4f7, { metalness: 0.05, roughness: 0.38, bumpMap: null });
+    B(0.06, 1.5, 1.5, -1.10, 2.15, 0, cerM);
+    B(0.06, 1.5, 1.5, -0.90, 2.15, 0, cerM);
+    const pelM = mt(0x2a313a, { metalness: 0.6, roughness: 0.4, bumpMap: null });
+    const tabM = mt(0xd67c3a, { metalness: 0.8, roughness: 0.3, bumpMap: null });
+    for (let r = -3; r <= 3; r++) {
+      for (let c = -3; c <= 3; c++) {
+        if (Math.abs(r) === 3 || Math.abs(c) === 3) {
+          B(0.14, 0.12, 0.12, -1.0, 2.15 + r * 0.20, c * 0.20, pelM);
+          if (r < 3) B(0.02, 0.16, 0.12, -1.06, 2.25 + r * 0.20, c * 0.20, tabM);
+        }
+      }
+    }
+    B(0.12, 1.25, 1.25, -1.0, 2.15, 0, pelM);
+    B(0.03, 1.54, 1.54, -0.855, 2.15, 0, pasteM);
+
+    B(0.52, 2.05, 1.8, -0.58, 2.15, 0, mt(0xb8bcc2));
+    B(0.22, 2.35, 2.2, -0.21, 2.2, 0, mt(0x9a9fa5));
+
+    const boltM = mt(0x6c737d, { metalness: 0.85, roughness: 0.25, bumpMap: null });
+    [[2.92, 0.78], [2.92, -0.78], [1.38, 0.78], [1.38, -0.78]].forEach(p => {
+      const rod = rail([-1.32, p[0], p[1]], [-0.66, p[0], p[1]], 0.04, boltM);
+      rod.castShadow = false;
+      B(0.08, 0.12, 0.12, -1.32, p[0], p[1], boltM);
+      B(0.08, 0.12, 0.12, -0.66, p[0], p[1], boltM);
+    });
+
+    const finM = mt(0xeceef0, { metalness: 0.35, roughness: 0.6, emissive: 0xff4000, emissiveIntensity: 0 });
+    for (let i = 0; i < 21; i++) B(0.05, 1.85, 2.0, -0.05 + i * 0.19, 2.25, 0, finM);
+    [[1.2, 0.5], [3.2, 0.5]].forEach(p => rail([p[0], 1.0, p[1]], [p[0], 1.4, p[1]], 0.07, mMet2));
+
+    const sensHotM = mt(0xf59e0b, { metalness: 0.4, roughness: 0.3, bumpMap: null });
+    const sensColdM = mt(0x38bdf8, { metalness: 0.4, roughness: 0.3, bumpMap: null });
+    B(0.12, 0.12, 0.16, -1.18, 2.65, 0.86, sensHotM);
+    B(0.12, 0.12, 0.16, -0.80, 2.65, 0.86, sensColdM);
+
+    // Hạt truyền nhiệt trực quan từ buồng đốt -> khối đồng -> TEG -> tản nhiệt
+    const heatParticles = [];
+    for (let i = 0; i < 18; i++) {
+      const hp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, color: 0xff6a00 }));
+      hp.userData = { t: Math.random(), y: 1.55 + Math.random() * 1.2, z: (Math.random() - 0.5) * 1.1 };
+      G.add(hp);
+      heatParticles.push(hp);
+    }
+
+    // ===== 4. KHAY MẠCH ĐO, MẠCH BOOST, TẢI DC & LƯU TRỮ =====
+    B(4.8, 0.1, 1.5, 1.35, 0.52, 1.95, mt(0x59636f, { bumpMap: null }));
+    B(1.05, 0.07, 0.72, 0.3, 0.62, 1.95, mt(0x1c8c3a, { metalness: 0.2, roughness: 0.5, bumpMap: null }));
+    B(0.62, 0.3, 0.44, 0.3, 0.8, 1.82, mt(0x9aa0a8));
+    B(0.56, 0.02, 0.28, 0.3, 0.96, 1.82, new THREE.MeshBasicMaterial({ map: lcd }));
+
+    B(0.95, 0.06, 0.7, 1.45, 0.62, 1.95, mt(0x1f5699, { metalness: 0.2, roughness: 0.5, bumpMap: null }));
+    B(0.45, 0.14, 0.16, 1.35, 0.72, 1.82, mt(0xe5e7eb, { metalness: 0.1, roughness: 0.7, bumpMap: null }));
+    const ledDome = add(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.2, roughness: 0.2 }), 1.72, 0.76, 2.02);
+
+    B(0.85, 0.56, 0.72, 2.75, 0.85, 1.95, mt(0x80858c));
+    const rg = add(new THREE.TorusGeometry(0.13, 0.025, 10, 28), new THREE.MeshStandardMaterial({ color: 0xe6b84a, emissive: 0xe6b84a, emissiveIntensity: 0.6 }), 2.75, 0.88, 2.32);
+    B(0.04, 0.1, 0.03, 2.75, 0.94, 2.33, new THREE.MeshBasicMaterial({ color: 0xffd060 }));
+
+    const red = mt(0xd01818, { metalness: 0.1, roughness: 0.4, bumpMap: null });
+    const blk = mt(0x151515, { metalness: 0.1, roughness: 0.4, bumpMap: null });
+    const yel = mt(0xeab308, { metalness: 0.1, roughness: 0.4, bumpMap: null });
+    const cyn = mt(0x0ea5e9, { metalness: 0.1, roughness: 0.4, bumpMap: null });
+    tube([[-0.98, 1.4, 0.76], [-0.95, 1.0, 1.15], [-0.4, 0.75, 1.65], [-0.15, 0.66, 1.92]], 0.025, red);
+    tube([[-1.04, 1.4, 0.76], [-1.02, 0.96, 1.2], [-0.46, 0.72, 1.7], [-0.18, 0.65, 1.85]], 0.025, blk);
+    tube([[-1.18, 2.65, 0.94], [-1.18, 1.6, 1.2], [-0.5, 0.85, 1.65], [0.05, 0.68, 1.82]], 0.014, yel);
+    tube([[-0.80, 2.65, 0.94], [-0.78, 1.6, 1.25], [-0.2, 0.85, 1.68], [0.12, 0.68, 1.78]], 0.014, cyn);
+    tube([[0.82, 0.65, 1.95], [1.0, 0.65, 1.95]], 0.02, red);
+    tube([[1.92, 0.65, 1.95], [2.32, 0.72, 1.95]], 0.02, red);
+    // Dây nối từ khối lưu trữ DC (ắc quy) sang bảng ổ điện bên phải
+    tube([[3.18, 0.88, 1.98], [3.95, 0.88, 1.98], [4.55, 1.15, 1.35], [4.82, 1.55, 0.55]], 0.022, red);
+    tube([[3.18, 0.78, 1.88], [3.95, 0.78, 1.88], [4.55, 1.05, 1.25], [4.82, 1.45, 0.35]], 0.022, blk);
+
+    // ===== 5. NHÁNH KHÍ: LỌC BỤI → BÌNH BẪY → VAN 1 CHIỀU → ỐNG SỤC CO₂ =====
+    const mCo = mt(0x5f86a8, { metalness: 0.8, roughness: 0.32, bumpMap: null });
+    const cu = mt(0xd96b27, { metalness: 0.65, roughness: 0.32, bumpMap: null });
+
+    tube([[-3.85, 3.05, 0], [-3.85, 3.35, 0], [-3.85, 3.7, 0]], 0.09, cu);
+    add(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 16), cu, -3.85, 3.55, 0);
+
+    B(1.15, 1.25, 1.25, -3.85, 4.25, 0, mCo);
+    const filterMat = mt(0xffffff, { map: meshTex, metalness: 0.2, roughness: 0.6, bumpMap: null });
+    B(0.95, 1.05, 0.04, -3.85, 4.25, 0.64, filterMat);
+    B(0.95, 0.06, 1.05, -3.85, 4.90, 0, mt(0xdfe2e5, { metalness: 0.2 }));
+
+    tube([[-3.28, 4.35, 0], [-2.8, 4.35, 0], [-2.6, 4.65, 0], [-2.42, 4.65, 0]], 0.055, mt(0xa8b3bf, { metalness: 0.3, roughness: 0.4, bumpMap: null }));
+
+    add(new THREE.CylinderGeometry(0.34, 0.34, 1.05, 20), glassM(0xdbeafe, 0.28), -2.35, 4.10, 0);
+    add(new THREE.CylinderGeometry(0.36, 0.36, 0.1, 20), mMet2, -2.35, 4.65, 0);
+    add(new THREE.CylinderGeometry(0.36, 0.36, 0.08, 20), mMet2, -2.35, 3.60, 0);
+    rail([-2.42, 4.65, 0], [-2.42, 4.10, 0], 0.03, mCo);
+    rail([-2.26, 4.65, 0], [-2.26, 4.42, 0], 0.03, mCo);
+
+    tube([[-2.26, 4.65, 0], [-2.26, 4.80, 0], [-1.55, 4.80, 0], [-0.82, 4.80, 0], [-0.82, 4.62, 0]], 0.045, mt(0x94a3b8, { metalness: 0.3, roughness: 0.4, bumpMap: null }));
+
+    const cvBody = add(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 16), mt(0xd97706, { metalness: 0.75, roughness: 0.3, bumpMap: null }), -1.55, 4.80, 0);
+    cvBody.rotation.z = Math.PI / 2;
+    B(0.08, 0.22, 0.22, -1.55, 4.80, 0, red);
+
+    B(0.2, 1.15, 1.5, -1.10, 4.15, 0, mCo);
+    B(0.2, 1.15, 1.5, 3.55, 4.15, 0, mCo);
+    B(4.55, 1.0, 1.35, 1.22, 4.15, 0, glassM(0xcfeaff, 0.16));
+    const wt = B(4.45, 0.70, 1.25, 1.22, 4.02, 0, new THREE.MeshPhysicalMaterial({ color: 0x35a8ff, emissive: 0x1070c0, emissiveIntensity: 0.4, transparent: true, opacity: 0.58, roughness: 0.1, depthWrite: false }));
+    wt.castShadow = false;
+    [-1, 1].forEach(s => {
+      rail([-1.05, 4.67, 0.68 * s], [3.5, 4.67, 0.68 * s], 0.05, mCo);
+      rail([-1.05, 3.65, 0.68 * s], [3.5, 3.65, 0.68 * s], 0.05, mCo);
+    });
+    [0.3, 2.0].forEach(x => B(0.14, 1.05, 1.44, x, 4.15, 0, mCo));
+
+    const bubPipeM = mt(0xe2e8f0, { metalness: 0.3, roughness: 0.35, bumpMap: null });
+    rail([-0.82, 4.65, 0], [-0.82, 3.74, 0], 0.04, bubPipeM);
+    const sparger = rail([-0.82, 3.74, 0], [0.45, 3.74, 0], 0.035, bubPipeM);
+    sparger.castShadow = false;
+
+    B(0.24, 0.32, 0.32, 3.72, 4.35, 0, mt(0x1f6fb2, { metalness: 0.4, roughness: 0.4, bumpMap: null }));
+    const vent = add(new THREE.CylinderGeometry(0.12, 0.12, 0.3, 16), mMet2, 3.95, 4.35, 0);
+    vent.rotation.z = Math.PI / 2;
+
+    const sed = B(4.2, 0.08, 1.15, 1.22, 3.70, 0, mt(0xffffff, { metalness: 0, roughness: 0.9, bumpMap: null }));
+    sed.scale.y = 0.01;
+
+    const bub = [];
+    for (let i = 0; i < 65; i++) {
+      const b = add(new THREE.SphereGeometry(0.03 + Math.random() * 0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }), -0.78 + Math.random() * 1.25, 3.74 + Math.random() * 0.6, (Math.random() - 0.5) * 0.3, false);
+      b.userData = { sp: 0.002 + Math.random() * 0.004, x0: -0.78 + Math.random() * 1.25 };
+      bub.push(b);
+    }
+
+    const fan = new THREE.Group();
+    fan.position.set(4.15, 4.35, 0);
+    G.add(fan);
+    const fm = mt(0x20262d, { bumpMap: null });
+    [[0.03, 0.75, 0.12], [0.03, 0.12, 0.75]].forEach(a => fan.add(new THREE.Mesh(new THREE.BoxGeometry(...a), fm)));
+    const fr = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.045, 8, 24), fm);
+    fr.rotation.y = Math.PI / 2;
+    fan.add(fr);
+
+    const PATH = [
+      [-3.85, 2.75, 0.1],
+      [-3.85, 3.65, 0],
+      [-3.85, 4.30, 0],
+      [-3.05, 4.35, 0],
+      [-2.42, 4.65, 0],
+      [-2.35, 4.20, 0],
+      [-2.26, 4.65, 0],
+      [-1.55, 4.80, 0],
+      [-0.82, 4.75, 0],
+      [-0.82, 3.78, 0]
+    ];
+    const smoke = [];
+    for (let i = 0; i < 32; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ft, transparent: true, depthWrite: false, color: 0x777777 }));
+      sp.userData = { t: Math.random() };
+      G.add(sp);
+      smoke.push(sp);
+    }
+
+    // ===== 6. BẢNG TẢI DC BÊN PHẢI (CHỈ HIỂN THỊ CỌC ĐO & Ổ CẮM GỌN ĐẸP) =====
+    const pt = cv(760, 600, (g, w, h) => {
+      g.fillStyle = '#15181d'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#2f7de1'; g.lineWidth = 4; g.strokeRect(12, 12, w - 24, h - 24);
+      g.fillStyle = '#60a5fa'; g.font = 'bold 28px system-ui';
+      g.fillText('NGÕ RA DC THỬ NGHIỆM', 210, 70);
+
+      const post = (x, y, col, lbl) => {
+        g.fillStyle = '#2b2e33'; g.beginPath(); g.arc(x, y, 54, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = col; g.lineWidth = 9; g.beginPath(); g.arc(x, y, 38, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#d4d4d8'; g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#f1f5f9'; g.font = 'bold 24px system-ui'; g.fillText(lbl, x - 56, y + 88);
+      };
+      post(190, 210, '#ef4444', 'Cọc đo (+)');
+      post(380, 210, '#52525b', 'Cọc đo (-)');
+
+      // Cổng USB 5V (Boost)
+      g.fillStyle = '#2b2e33'; g.strokeStyle = '#64748b'; g.lineWidth = 4;
+      g.fillRect(510, 165, 130, 82); g.strokeRect(510, 165, 130, 82);
+      g.fillStyle = '#09090b'; g.fillRect(528, 190, 94, 32);
+      g.fillStyle = '#3b82f6'; g.fillRect(536, 200, 78, 10);
+      g.fillStyle = '#f1f5f9'; g.font = 'bold 24px system-ui';
+      g.fillText('USB 5V', 532, 298);
+
+      // Ổ cắm thường (2 chấu)
+      g.fillStyle = '#2b2e33'; g.strokeStyle = '#94a3b8'; g.lineWidth = 4;
+      g.fillRect(105, 355, 130, 110); g.strokeRect(105, 355, 130, 110);
+      g.fillStyle = '#15181d'; g.beginPath(); g.arc(170, 410, 42, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#09090b';
+      g.beginPath(); g.arc(152, 410, 7, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(188, 410, 7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f1f5f9'; g.font = 'bold 24px system-ui'; g.fillText('Ổ cắm', 135, 505);
+
+      // Jack nguồn DC & Đèn báo tải
+      g.fillStyle = '#2b2e33'; g.beginPath(); g.arc(380, 410, 48, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#94a3b8'; g.lineWidth = 6; g.beginPath(); g.arc(380, 410, 32, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#09090b'; g.beginPath(); g.arc(380, 410, 14, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d4d4d8'; g.beginPath(); g.arc(380, 410, 5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f1f5f9'; g.font = 'bold 24px system-ui'; g.fillText('DC Out', 338, 505);
+
+      g.fillStyle = '#22c55e'; g.beginPath(); g.arc(575, 410, 22, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#86efac'; g.lineWidth = 4; g.beginPath(); g.arc(575, 410, 26, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#f1f5f9'; g.font = 'bold 24px system-ui'; g.fillText('LED Tải', 532, 505);
+    });
+    const panel = add(new THREE.PlaneGeometry(3.8, 3.0), new THREE.MeshStandardMaterial({ map: pt, metalness: 0.25, roughness: 0.55 }), X1 + 0.14, 1.95, 0);
+    panel.rotation.y = Math.PI / 2;
+
+    // ===== 7. MÔ PHỎNG VẬN HÀNH & BẢNG TRẠNG THÁI (FSM) =====
+    const ST = { h: 0, Th: 25, Tc: 25, flow: 0, E: 0, pre: 0, ash: 0, fuel: 1, dust: 0, doorOpen: false, doorAngle: 0, heatOn: false, gasOn: false, emergency: false };
+    const TB = [[0, 0, 0], [20, 0.97, 0.225], [40, 1.8, 0.368], [60, 2.4, 0.469], [80, 3.6, 0.558], [100, 4.8, 0.669]];
+    function teg(d) {
+      d = Math.max(0, Math.min(100, d));
+      const i = Math.min(4, Math.floor(d / 20)), a = TB[i], b = TB[i + 1], k = (d - a[0]) / 20;
+      return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    }
+
+    const $ = id => document.getElementById(id);
+    const updateButtons = () => {
+      $('bb').textContent = ST.heatOn ? '⏸ Tắt nguồn nhiệt' : '🔥 Bắt đầu đốt';
+      $('bg').textContent = ST.gasOn ? '💨 Đóng nhánh CO₂' : '💨 Mở nhánh CO₂';
+      $('bdoor').textContent = ST.doorOpen ? '🚪 Đóng cửa lò' : '🚪 Mở cửa lò';
+    };
+    $('bb').onclick = () => {
+      if (ST.emergency) ST.emergency = false;
+      ST.heatOn = !ST.heatOn;
+      updateButtons();
+    };
+    $('bg').onclick = () => {
+      if (ST.emergency) ST.emergency = false;
+      ST.gasOn = !ST.gasOn;
+      updateButtons();
+    };
+    $('bdoor').onclick = () => {
+      ST.doorOpen = !ST.doorOpen;
+      updateButtons();
+    };
+    $('bfuel').onclick = () => {
+      ST.fuel = 1;
+      if (!ST.doorOpen) { ST.doorOpen = true; setTimeout(() => { ST.doorOpen = false; updateButtons(); }, 1200); }
+      updateButtons();
+    };
+    $('bclean').onclick = () => {
+      ST.ash = 0;
+      ST.dust = 0;
+    };
+    $('be').onclick = () => {
+      ST.emergency = true;
+      ST.heatOn = false;
+      ST.gasOn = false;
+      updateButtons();
+    };
+    updateButtons();
+
+    const cWht = new THREE.Color(0xe8f3ff), cBlu = new THREE.Color(0x35a8ff);
+    let hudTimer = 0;
+
+    function lcdDraw(uoc, p) {
+      const g = lcd.image.getContext('2d');
+      g.fillStyle = '#07140d'; g.fillRect(0, 0, 160, 80);
+      g.fillStyle = '#34d399'; g.font = 'bold 26px monospace';
+      g.fillText(`U:${uoc.toFixed(2)}V`, 8, 34);
+      g.fillStyle = '#fbbf24'; g.font = 'bold 22px monospace';
+      g.fillText(`P:${p.toFixed(2)}W`, 8, 66);
+      lcd.needsUpdate = true;
+    }
+    lcdDraw(0, 0);
+
+    function getFSM(dT) {
+      if (ST.emergency) return ['STATE_ERROR', '#c62828'];
+      if (!ST.heatOn && !ST.gasOn && ST.Th <= 40) return ['STATE_STOP', '#475569'];
+      if (!ST.heatOn && ST.Th > 40) return ['STATE_COOLDOWN', '#0284c7'];
+      if (ST.gasOn && !ST.heatOn) return ['STATE_GAS_TEST', '#7c3aed'];
+      if (dT >= 15) return ['STATE_POWER_ON', '#1f8f63'];
+      return ['STATE_HEATING', '#d97706'];
+    }
+
+    function sim(dt) {
+      const scale = dt * 60;
+      // Cửa lò xoay mượt
+      const tgtDoor = ST.doorOpen ? -1.75 : 0;
+      ST.doorAngle += (tgtDoor - ST.doorAngle) * Math.min(1, 0.12 * scale);
+      doorGroup.rotation.y = ST.doorAngle;
+
+      const burning = ST.heatOn && ST.fuel > 0.01;
+      const tgt = burning ? $('ri').value / 100 : 0;
+      ST.h += (tgt - ST.h) * Math.min(1, (tgt > ST.h ? 0.012 : 0.008) * scale);
+
+      ST.flow = ST.gasOn ? ($('cfan').checked ? 1.5 : 0.9) * (0.35 + 0.65 * Math.max(ST.h, 0.4)) : 0;
+      ST.Th += (25 + ST.h * 100 - ST.Th) * Math.min(1, 0.02 * scale);
+      ST.Tc += (25 + Math.max(0, ST.Th - 25) * 0.25 - ST.Tc) * Math.min(1, 0.008 * scale);
+
+      const dT = Math.max(0, ST.Th - ST.Tc);
+      const [U, Is] = teg(dT);
+      const P = U * Is / 4;
+      const Uload = U * 0.5;
+
+      ST.E += P * (dt * 60) / 3600 * 1000;
+      if (ST.gasOn) ST.pre = Math.min(1, ST.pre + ST.flow * 0.00035 * scale);
+      if (burning) {
+        ST.fuel = Math.max(0, ST.fuel - ST.h * 0.00022 * scale);
+        ST.ash = Math.min(1, ST.ash + ST.h * 0.00018 * scale);
+        ST.dust = Math.min(1, ST.dust + ST.flow * 0.00025 * scale);
+      }
+
+      // Rác cháy nhỏ dần theo ST.fuel
+      fuelItems.forEach(item => {
+        item.visible = ST.fuel > 0.02;
+        const s = 0.25 + 0.75 * ST.fuel;
+        item.scale.set(s, s, s);
+        item.position.y = 1.08 + (item.userData.y0 - 1.08) * s;
+      });
+
+      // Tro rơi xuống khay
+      ashDrops.forEach(d => {
+        d.visible = burning && ST.h > 0.1;
+        if (!d.visible) return;
+        d.position.y -= d.userData.sp * scale;
+        if (d.position.y < 0.70) d.position.y = 1.05;
+      });
+
+      // Màng lọc bụi tối dần khi bám bụi
+      const fTone = 1 - ST.dust * 0.65;
+      filterMat.color.setRGB(fTone, fTone, fTone);
+
+      // Hạt truyền nhiệt chạy từ buồng đốt -> khối đồng -> TEG -> tản nhiệt
+      heatParticles.forEach(hp => {
+        hp.visible = ST.Th > 30;
+        if (!hp.visible) return;
+        const u = hp.userData;
+        u.t += (0.004 + 0.008 * ((ST.Th - 25) / 100)) * scale;
+        if (u.t >= 1) u.t = 0;
+        hp.position.set(-2.6 + u.t * 4.8, u.y, u.z);
+        hp.material.opacity = Math.min(0.75, (ST.Th - 25) / 90) * (1 - u.t * 0.7);
+        hp.scale.setScalar(0.18 + 0.1 * (1 - u.t));
+      });
+
+      cuBlock.material.emissiveIntensity = Math.max(0, (ST.Th - 25) / 100) * 0.55;
+      finM.emissiveIntensity = Math.min(0.1, (ST.Tc - 25) / 260);
+      ledDome.material.emissiveIntensity = Math.min(2.2, P * 2.5);
+      coal.visible = ST.h > 0.05;
+      fan.visible = $('cfan').checked;
+      if (fan.visible && ST.gasOn) fan.rotation.x += 0.35 * ST.flow * scale;
+
+      wt.material.color.copy(cBlu).lerp(cWht, ST.pre);
+      wt.material.opacity = 0.58 + 0.27 * ST.pre;
+      sed.scale.y = 0.01 + ST.pre * 3.0;
+      sed.position.y = 3.66 + 0.04 * sed.scale.y;
+      ashM.scale.y = 0.01 + ST.ash * 0.4;
+
+      smoke.forEach(sp => {
+        sp.visible = ST.flow > 0.02;
+        if (!sp.visible) return;
+        const u = sp.userData;
+        u.t += 0.004 * ST.flow * scale;
+        if (u.t >= 1) u.t = 0;
+        const f = u.t * (PATH.length - 1), i = Math.min(PATH.length - 2, Math.floor(f)), k = f - i;
+        const a = PATH[i], b = PATH[i + 1];
+        sp.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+        const clean = u.t > 0.35;
+        sp.material.color.set(clean ? 0xdbeafe : 0x6b7280);
+        sp.material.opacity = Math.min(1, ST.flow * 1.5) * (clean ? 0.28 : 0.52);
+        sp.scale.setScalar(clean ? 0.14 : 0.24);
+      });
+
+      hudTimer += dt;
+      if (hudTimer >= 0.1) {
+        hudTimer = 0;
+        const [fsmName, fsmCol] = getFSM(dT);
+        const fsmEl = $('fsm');
+        fsmEl.textContent = fsmName;
+        fsmEl.style.background = fsmCol;
+        $('hTn').textContent = ST.Th.toFixed(0) + ' °C';
+        $('hTl').textContent = ST.Tc.toFixed(0) + ' °C';
+        $('hdT').textContent = dT.toFixed(0) + ' °C';
+        $('hU').textContent = U.toFixed(2) + ' V';
+        $('hUl').textContent = Uload.toFixed(2) + ' V';
+        $('hP').textContent = P.toFixed(2) + ' W';
+        $('hE').textContent = ST.E.toFixed(0) + ' mWh';
+        const bp = Math.min(100, ST.E / 300 * 100);
+        $('hB').textContent = bp.toFixed(0) + '%';
+        $('bB').style.width = bp + '%';
+        $('hC').textContent = (ST.pre * 100).toFixed(0) + '%';
+        $('bC').style.width = ST.pre * 100 + '%';
+        $('hF').textContent = (ST.fuel * 100).toFixed(0) + '%';
+        $('bF').style.width = ST.fuel * 100 + '%';
+        $('hA').textContent = (ST.ash * 100).toFixed(0) + '%';
+        $('bA').style.width = ST.ash * 100 + '%';
+        $('hD').textContent = (ST.dust * 100).toFixed(0) + '%';
+        $('bD').style.width = ST.dust * 100 + '%';
+        lcdDraw(U, P);
+      }
+    }
+
+    // ===== 8. NHÃN CHÚ THÍCH CẤU TẠO =====
+    const LB = [
+      { t: 'Nguồn nhiệt kiểm soát', s: 'mô phỏng buồng đốt', c: '#c62f3b', p: [-4.0, 3.45, 1.95] },
+      { t: 'Khay hứng tro', s: 'tro đáy', c: '#6b7280', p: [-3.95, 0.72, 1.15] },
+      { t: 'Khối truyền nhiệt đồng', s: 'dẫn nhiệt vào mặt nóng', c: '#b4531a', p: [-1.75, 3.12, 0.85] },
+      { t: 'Mô-đun TEG (1 lớp phẳng)', s: 'kẹp giữa 2 lớp kem tản nhiệt', c: '#e8601c', p: [-1.0, 1.25, 0.8] },
+      { t: 'Cảm biến nhiệt độ', s: 'đo T_nóng & T_lạnh', c: '#0284c7', p: [-0.98, 2.82, 0.92] },
+      { t: 'Tản nhiệt thụ động', s: '21 cánh nhôm đối lưu (nóc hở)', c: '#4b5563', p: [2.0, 3.28, 1.0] },
+      { t: 'Mạch đo, Boost & Tải DC', s: 'đo U, P · LED & R_tải', c: '#d99a00', p: [0.9, 1.05, 1.95] },
+      { t: 'Khối lưu trữ DC', s: 'pin / tụ lưu trữ', c: '#1f6fb2', p: [2.75, 1.2, 1.95] },
+      { t: 'Bộ lọc bụi cơ học', s: 'tách bụi trước nhánh khí', c: '#1f6fb2', p: [-3.85, 5.0, 0] },
+      { t: 'Bình bẫy & Van 1 chiều', s: 'chống hút ngược dung dịch', c: '#7c3aed', p: [-2.0, 4.92, 0] },
+      { t: 'Buồng khảo sát CO₂', s: 'ống sục chìm vào Ca(OH)₂', c: '#334155', p: [1.3, 4.82, 0] }
+    ];
+    LB.forEach(l => {
+      const d = document.createElement('div');
+      d.className = 'l';
+      d.style.background = l.c;
+      d.innerHTML = '<b>' + l.t + '</b>' + (l.s ? '<span>' + l.s + '</span>' : '');
+      lbEl.appendChild(d);
+      l.el = d;
+      l.v = new THREE.Vector3(...l.p);
+    });
+
+    // ===== 9. CAMERA & VÒNG LẶP =====
+    function size() {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      rd.setSize(w, h);
+      cam.aspect = w / h;
+      cam.fov = w < h ? 62 : 36;
+      cam.updateProjectionMatrix();
+    }
+    addEventListener('resize', size);
+    size();
+
+    const cl = $('cl'), cr = $('cr'), cp = $('cp');
+    document.querySelectorAll('#ui button[data-v]').forEach(b => b.onclick = () => {
+      cam.position.set(...b.dataset.v.split(',').map(Number));
+      ctl.target.set(...b.dataset.t.split(',').map(Number));
+    });
+
+    const clock = new THREE.Clock();
+    const tmp = new THREE.Vector3();
+    let t = 0;
+
+    function loop() {
+      requestAnimationFrame(loop);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      t += dt * 3;
+      ctl.autoRotate = cr.checked;
+      ctl.update();
+      panel.visible = cp.checked;
+      sim(dt);
+
+      fire.forEach(s => {
+        const u = s.userData;
+        u.l += u.sp * dt * 60;
+        if (u.l > 1) {
+          u.l = 0;
+          u.x = -4.1 + (Math.random() - 0.5) * 1.2;
+          u.z = 0.3 + (Math.random() - 0.5) * 0.9;
+        }
+        s.position.set(u.x + Math.sin(t * 2 + u.ph) * 0.12 * u.l, 1.2 + u.l * 1.5, u.z);
+        const k = 1 - u.l * 0.65;
+        s.scale.setScalar(0.95 * k * (0.25 + 0.75 * ST.h));
+        s.material.opacity = (1 - u.l) * 0.95 * Math.min(1, ST.h * 3);
+        s.material.color.copy(c1).lerp(c2, u.l);
+      });
+      fl.intensity = ST.h * (1.8 + 0.5 * Math.sin(t * 5) + 0.3 * Math.sin(t * 11));
+
+      bub.forEach(b => {
+        b.visible = ST.flow > 0.05;
+        if (!b.visible) return;
+        b.position.y += b.userData.sp * ST.flow * dt * 180;
+        if (b.position.y > 4.35) {
+          b.position.y = 3.74;
+          b.position.x = b.userData.x0;
+        }
+      });
+
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      LB.forEach(l => {
+        if (!cl.checked) { l.el.style.display = 'none'; return; }
+        tmp.copy(l.v).project(cam);
+        if (tmp.z > 1) { l.el.style.display = 'none'; return; }
+        l.el.style.display = 'block';
+        l.el.style.left = ((tmp.x * 0.5 + 0.5) * w) + 'px';
+        l.el.style.top = ((-tmp.y * 0.5 + 0.5) * h) + 'px';
+      });
+      rd.render(scene, cam);
+    }
+    loop();
+  </script>
+</body>
+
+</html>
